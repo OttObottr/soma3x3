@@ -86,4 +86,5 @@ horizon:   [[7, 8, 2], [2, 8, 4], [4, 8, 4]]
 
 # trits:  [3, 3, 2, 2, 3, 3] -> realms: [9, 5, 9] -> soma_id: 693
 # probes: [693, 720] (d_tempo = +1.33 sits within 0.5 of +1.5 -> also checks R2=8)
+# dots:   ⠿⠶⠿ (soma_id: 693)
 ```
