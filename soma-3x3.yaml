@@ -14,7 +14,7 @@ principles:
   inside_view:   "Step inside the moment—doing it, making it, or living it—never summarizing from afar."
   focal_actor:   "Inhabit the primary active participant unless the prompt names a specific observer or recipient."
   lived_frame:   "For media, art, or stories, score the experience of the person engaging with the work (e.g., cathartic absorption at a tragedy) rather than literal danger—unless asked to step inside a specific character."
-  truth_over_ad: "Score how the experience genuinely feels, not its polish, reputation, or sales pitch."
+  truth_over_ad: "Score how the experience genuinely feels, not its polish, reputation, or sales pitch—never inflate Warmth, Awe, Depth, or Future out of politeness."
   resting_hum:   "1 is the natural resting baseline. Only raise channels that genuinely wake up inside the moment."
   chords:        "Opponent triads form pure notes and two-note chords around a hexagon (Stillness + Pace = unhurried liveliness; Warmth + Longing = bittersweet pull); additive triads stack orthogonally (Body + Texture + Idea = full-spectrum craft)."
 
@@ -92,9 +92,10 @@ triads:
 inference:
   stabilize: |
     For smooth, reproducible embeddings free of ±1 token jitter, prefer either:
-      1. Logprob expectation (single pass): Decode `role` and `feel` at T=0, then score each channel via
-         E[s] = sum_{k=1..9} k * P(token == k) in [1.0, 9.0].
-      2. Multi-sample mean (API-portable): Average raw [1..9] arrays across K=3..5 samples at T=0.5 before projection.
+    1. Logprob expectation (single pass): Decode `role` and `feel` at T=0, then score each channel via
+       E[s] = sum_{k=1..9} k * P(token == k) in [1.0, 9.0].
+    2. Multi-sample mean (API-portable): Average raw [1..9] arrays across K=3..5 samples at T=0.5 before projection.
+    When mixing encoders across a shared corpus, align per-channel mean/scale on a small fixed anchor set.
 
 math:
   soma27_embedding: |
@@ -119,18 +120,20 @@ math:
         caps cleanly below the opponent peak (50.70 at (9,9,9) vs. 53.37 at (9,9,1)), preventing stacked
         additive triads from overpowering opponent realms in global cosine similarity.
 
-    Concatenate all 9 triads into R^27 and L2-normalize v_hat = v / ||v||_2 for cosine similarity:
+    Concatenate all 9 triads into v in R^27 and L2-normalize v_hat = v / ||v||_2 for cosine similarity
+    (store ||v||_2 alongside v_hat to optionally energy-gate via 2*(a·b) / (||a||_2^2 + ||b||_2^2) when
+    separating hushed vs. vivid intensity matters):
       Opponent benchmarks (other 8 triads resting):
-        - Hushed spark (2,1,1) vs peak (9,1,1)             -> cos = +0.881 (preserves intensity)
-        - Hushed opposites (3,1,1) vs (1,3,1)              -> cos = -0.213 (clean separation even when quiet)
-        - Two-note chord (9,9,1) vs parent note (9,1,1)    -> cos = +0.550
-        - Sibling pure notes (9,1,1) vs (1,9,1)            -> cos = -0.392
-        - Two-note chord (9,9,1) vs opposite (1,1,9)       -> cos = -0.739
+      - Hushed spark (2,1,1) vs peak (9,1,1)             -> cos = +0.881 (same ray; +0.268 energy-gated)
+      - Hushed opposites (3,1,1) vs (1,3,1)              -> cos = -0.213 (clean separation even when quiet)
+      - Two-note chord (9,9,1) vs parent note (9,1,1)    -> cos = +0.550
+      - Sibling pure notes (9,1,1) vs (1,9,1)            -> cos = -0.392
+      - Two-note chord (9,9,1) vs opposite (1,1,9)       -> cos = -0.739
       Additive benchmarks (other 8 triads resting):
-        - Hushed spark (2,1,1) vs peak (9,1,1)             -> cos = +0.819 (matched intensity profile)
-        - Orthogonal channels (9,1,1) vs (1,9,1)           -> cos = +0.071 (independent, not anti-correlated)
-        - Two-channel blend (9,9,1) vs third (1,1,9)       -> cos = +0.069 (no false opposition)
-        - Full richness (9,9,9) vs single channel (9,1,1)  -> cos = +0.611 (stacks without cancelling)
+      - Hushed spark (2,1,1) vs peak (9,1,1)             -> cos = +0.819 (same ray; +0.316 energy-gated)
+      - Orthogonal channels (9,1,1) vs (1,9,1)           -> cos = +0.071 (independent, not anti-correlated)
+      - Two-channel blend (9,9,1) vs third (1,1,9)       -> cos = +0.069 (no false opposition)
+      - Full richness (9,9,9) vs single channel (9,1,1)  -> cos = +0.611 (stacks without cancelling)
 
   soma729_rollup: |
     Define pooling pool(S) = (2/3)*max(S) + (1/3)*mean(S) in [1.0, 9.0], and ternary quantizer
@@ -152,7 +155,7 @@ math:
          t4_Medium = tri(mind - embodied)                     # 1: sensory/visceral, 2: braided, 3: conceptual
 
        HORIZON (t5_Agency, t6_Reach):
-         t5_Agency = tri(Command - Yield)                     # 1: yielding, 2: attuned/flow, 3: steering
+         t5_Agency = tri(4 * (Command - Yield) / (Flow + 3))  # 1: yielding, 2: attuned/flow, 3: steering
          outward   = (2/3)*pool([Social, Vastness]) + (1/3)*pool([Roots, Future, Stakes])
          t6_Reach  = tri(outward - Solitude)                  # 1: inward/solo, 2: porous, 3: expansive/outward
 
@@ -184,7 +187,7 @@ example:
     - [2, 8, 4] # T8_Field  (opponent): [Solitude, Social, Vastness]
     - [4, 8, 4] # T9_Weight (additive): [Roots, Future, Stakes]
   derived:
-    trits: [3, 3, 2, 2, 3, 3] # 6 ternary steps in {1, 2, 3}
-    realms: [9, 5, 9]         # Base-9 dial per realm (5 = balanced center)
-    soma_id: 693              # 81*(9-1) + 9*(5-1) + 9 = 693
-    probes: [693, 720]        # d_tempo = +1.33 sits within 0.5 of +1.5 -> also checks R2=8 (720)
+    trits: [3, 3, 2, 2, 3, 3]    # 6 ternary steps in {1, 2, 3}
+    realms: [9, 5, 9]            # Base-9 dial per realm (5 = balanced center)
+    soma_id: 693                 # 81*(9-1) + 9*(5-1) + 9 = 693
+    probes: [693, 720, 690, 717] # d_tempo = +1.33, d_agency = +1.82 -> also checks R2=8, R3=6
