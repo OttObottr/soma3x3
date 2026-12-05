@@ -92,94 +92,94 @@ triads:
 inference:
   stabilize: |
     For smooth, reproducible embeddings free of +-1 token jitter, prefer either:
-    1. BPE-safe logprob expectation (single pass): Decode `role` and `feel` greedily (argmax), coalesce
-       whitespace-variant digit tokens (e.g., "8" and " 8") via log-sum-exp, renormalize over k in 1..9,
-       and score each channel via E[s] = sum_{k=1..9} k * P(digit == k) in [1.0, 9.0].
-    2. Multi-sample mean (API-portable): Average raw [1..9] arrays across K=3..5 samples at T=1/2 before projection.
+      [1] BPE-safe logprob expectation (single pass): Decode `role` and `feel` greedily (argmax), coalesce
+          whitespace-variant digit tokens (e.g., "8" and " 8") via log-sum-exp, renormalize over k in 1..9,
+          and score each channel via E[s] = sum_{k=1..9} k * P(digit == k) in [1.0, 9.0].
+      [2] Multi-sample mean (API-portable): Average raw [1..9] arrays across K=3..5 samples at T=1/2 before projection.
     When mixing encoders across a shared corpus, align per-channel location/scale on a small fixed anchor set.
 
 math:
   soma27_embedding: |
     Project each triad (a, b, c) in [1, 9]^3 directly (zero-free parameterization):
 
-    1. Opponent triads (T1_Spirit, T2_Pull, T3_Edge, T4_Tempo, T7_Agency, T8_Field):
-         x = (2*a - b - c) / sqrt(6)
-         y = (b - c) / sqrt(2)
-         z = (a + b + c - 2) / (3 * sqrt(3))
+      [1] Opponent triads (T1_Spirit, T2_Pull, T3_Edge, T4_Tempo, T7_Agency, T8_Field):
+            x = (2*a - b - c) / sqrt(6)
+            y = (b - c) / sqrt(2)
+            z = (a + b + c - 2) / (3 * sqrt(3))
 
-    2. Additive triads (T5_Medium, T6_Mind, T9_Weight):
-         x = (9*a - 7) / 18
-         y = (9*b - 7) / 18
-         z = (9*c - 7) / 18
+      [2] Additive triads (T5_Medium, T6_Mind, T9_Weight):
+            x = (9*a - 7) / 18
+            y = (9*b - 7) / 18
+            z = (9*c - 7) / 18
 
     Exact rational triad dot products (with D = a1*a2 + b1*b2 + c1*c2, Sk = ak + bk + ck):
-      - Opponent: 108 * <t1, t2> = 108*D - 32*S1*S2 - 8*(S1 + S2) + 16
-      - Additive: 108 * <t1, t2> = 27*D - 21*(S1 + S2) + 49
+      * Opponent: 108 * dot(t1, t2) = 108*D - 32*S1*S2 - 8*(S1 + S2) + 16
+      * Additive: 108 * dot(t1, t2) = 27*D - 21*(S1 + S2) + 49
 
     Resting & energy invariance:
-      - Every resting triad (1, 1, 1) carries exact squared norm 1/27, giving each 9D Realm slice
+      * Every resting triad (1, 1, 1) carries exact squared norm 1/27, giving each 9D Realm slice
         r_m in R^9 (m in {1, 2, 3}) resting squared norm 1/9 (norm 1/3) and global v in R^27 resting
         squared norm 1/3 (sharp angular separation even on hushed 2..3 moments).
-      - Mean squared norm over [1, 9]^3 matches across triad modes (17.37 additive vs. 17.52 opponent) and
+      * Mean squared norm over [1, 9]^3 matches across triad modes (17.37 additive vs. 17.52 opponent) and
         caps cleanly below the opponent peak (50.70 at (9,9,9) vs. 53.37 at (9,9,1)).
 
     Normalization & similarity modes:
-      - Realm-balanced unit vector (default): Normalize each 9D Realm r_hat_m = r_m / ||r_m||_2 and pack
+      * Realm-balanced unit vector (default): Normalize each 9D Realm r_hat_m = r_m / ||r_m||_2 and pack
         v_realm_hat = [r_hat_1, r_hat_2, r_hat_3] / sqrt(3) in R^27. Standard 27D dot product yields the
         equal-weighted Realm chord S_realm(a, b) = (c1 + c2 + c3) / 3 where c_m = a_hat_m · b_hat_m.
-      - Heart-gated vibe match (re-ranking): S_vibe(a, b) = (c1 + g1 * (c2 + c3)) / 3 with positive-hemisphere
+      * Heart-gated vibe match (re-ranking): S_vibe(a, b) = (c1 + g1 * (c2 + c3)) / 3 with positive-hemisphere
         gate g1 = (c1 + |c1|) / 2, preventing high-pace crises or hostile banter from matching warm flow.
-      - Flat 27D vector (optional): v_flat_hat = v / ||v||_2 weights Realms by raw activation energy.
-      - Radial energy gate: Store ||r_m||_2 (or ||v||_2) alongside the unit vector to optionally scale cosine
+      * Flat 27D vector (optional): v_flat_hat = v / ||v||_2 weights Realms by raw activation energy.
+      * Radial energy gate: Store ||r_m||_2 (or ||v||_2) alongside the unit vector to optionally scale cosine
         terms by 2*||a||_2*||b||_2 / (||a||_2^2 + ||b||_2^2) when separating hushed vs. vivid intensity matters.
 
     Single-triad benchmarks (intra-realm 9D cosine / global flat 27D cosine, remaining triads at (1,1,1)):
       Opponent:
-        - Hushed spark (2,1,1) vs peak (9,1,1)          -> 9D: +0.961 | 27D: +0.881 (+0.268 27D energy-gated)
-        - Hushed opposites (3,1,1) vs (1,3,1)           -> 9D: -0.301 | 27D: -0.213
-        - Two-note chord (9,9,1) vs parent note (9,1,1) -> 9D: +0.548 | 27D: +0.550
-        - Sibling pure notes (9,1,1) vs (1,9,1)         -> 9D: -0.399 | 27D: -0.392
-        - Two-note chord (9,9,1) vs opposite (1,1,9)    -> 9D: -0.746 | 27D: -0.739
+        * Hushed spark (2,1,1) vs peak (9,1,1)          -> 9D: +0.953 | 27D: +0.881 (+0.268 27D energy-gated)
+        * Hushed opposites (3,1,1) vs (1,3,1)           -> 9D: -0.301 | 27D: -0.213
+        * Two-note chord (9,9,1) vs parent note (9,1,1) -> 9D: +0.548 | 27D: +0.550
+        * Sibling pure notes (9,1,1) vs (1,9,1)         -> 9D: -0.399 | 27D: -0.392
+        * Two-note chord (9,9,1) vs opposite (1,1,9)    -> 9D: -0.747 | 27D: -0.739
       Additive:
-        - Hushed spark (2,1,1) vs peak (9,1,1)          -> 9D: +0.906 | 27D: +0.819 (+0.316 27D energy-gated)
-        - Orthogonal channels (9,1,1) vs (1,9,1)        -> 9D: +0.060 | 27D: +0.071
-        - Two-channel blend (9,9,1) vs third (1,1,9)    -> 9D: +0.064 | 27D: +0.069
-        - Full richness (9,9,9) vs single (9,1,1)       -> 9D: +0.609 | 27D: +0.611
+        * Hushed spark (2,1,1) vs peak (9,1,1)          -> 9D: +0.922 | 27D: +0.819 (+0.316 27D energy-gated)
+        * Orthogonal channels (9,1,1) vs (1,9,1)        -> 9D: +0.059 | 27D: +0.071
+        * Two-channel blend (9,9,1) vs third (1,1,9)    -> 9D: +0.060 | 27D: +0.069
+        * Full richness (9,9,9) vs single (9,1,1)       -> 9D: +0.609 | 27D: +0.611
 
   soma729_rollup: |
     Define pooling pool(S) = (2/3)*max(S) + (1/3)*mean(S) in [1.0, 9.0], and ternary quantizer
     tri(delta) -> {1 if delta < -1.5, 2 if |delta| <= 1.5, 3 if delta > +1.5}:
 
-    1. Compute 2 trits in {1, 2, 3} per Realm:
-         HEART (t1_Tone, t2_Surge):
-           P        = [Joy, Warmth, Awe]
-           N        = [Sadness, Fear, Disgust, Exposure, Anger] # Longing is intentionally liminal (drives t2 only)
-           t1_Tone  = tri(pool(P) - pool(N))                    # 1: heavy, 2: mixed/liminal, 3: radiant
-           h_peak   = (2/3)*top1(heart) + (1/3)*top2(heart)
-           t2_Surge = 1 if h_peak < 3.5 else (3 if h_peak > 6.0 else 2)
+      [1] Compute 2 trits in {1, 2, 3} per Realm:
+            HEART (t1_Tone, t2_Surge):
+              P        = [Joy, Warmth, Awe]
+              N        = [Sadness, Fear, Disgust, Exposure, Anger] # Longing is intentionally liminal (drives t2 only)
+              t1_Tone  = tri(pool(P) - pool(N))                    # 1: heavy, 2: mixed/liminal, 3: radiant
+              h_peak   = (2/3)*top1(heart) + (1/3)*top2(heart)
+              t2_Surge = 1 if h_peak < 3.5 else (3 if h_peak > 6.0 else 2)
 
-         SENSORIUM (t3_Tempo, t4_Medium):
-           drive     = pool([Pace, Strain, Surprise])
-           t3_Tempo  = tri(drive - Stillness)                   # 1: hushed, 2: unhurried-lively, 3: kinetic
-           mind      = pool([Idea, Focus, Depth])
-           embodied  = pool([Body, Texture])
-           t4_Medium = tri(mind - embodied)                     # 1: sensory/visceral, 2: braided, 3: conceptual
+            SENSORIUM (t3_Tempo, t4_Medium):
+              drive     = pool([Pace, Strain, Surprise])
+              t3_Tempo  = tri(drive - Stillness)                   # 1: hushed, 2: unhurried-lively, 3: kinetic
+              mind      = pool([Idea, Focus, Depth])
+              embodied  = pool([Body, Texture])
+              t4_Medium = tri(mind - embodied)                     # 1: sensory/visceral, 2: braided, 3: conceptual
 
-         HORIZON (t5_Agency, t6_Reach):
-           t5_Agency = tri(4 * (Command - Yield) / (Flow + 3))  # 1: yielding, 2: attuned/flow, 3: steering
-           outward   = (2/3)*pool([Social, Vastness]) + (1/3)*pool([Roots, Future, Stakes])
-           t6_Reach  = tri(outward - Solitude)                  # 1: inward/solo, 2: porous, 3: expansive/outward
+            HORIZON (t5_Agency, t6_Reach):
+              t5_Agency = tri(4 * (Command - Yield) / (Flow + 3))  # 1: yielding, 2: attuned/flow, 3: steering
+              outward   = (2/3)*pool([Social, Vastness]) + (1/3)*pool([Roots, Future, Stakes])
+              t6_Reach  = tri(outward - Solitude)                  # 1: inward/solo, 2: porous, 3: expansive/outward
 
-    2. Fold each Realm's trit pair (ta, tb) into a Base-9 Realm Digit in 1..9 (balanced (2, 2) = 5):
-         R_m = 3*(ta - 1) + tb
+      [2] Fold each Realm's trit pair (ta, tb) into a Base-9 Realm Digit in 1..9 (balanced (2, 2) = 5):
+            R_m = 3*(ta - 1) + tb
 
-    3. Fold [R1, R2, R3] into a 1..729 Soma ID (exact center [5, 5, 5] = 365):
-         soma_id = 81*(R1 - 1) + 9*(R2 - 1) + R3
+      [3] Fold [R1, R2, R3] into a 1..729 Soma ID (exact center [5, 5, 5] = 365):
+            soma_id = 81*(R1 - 1) + 9*(R2 - 1) + R3
 
-    4. Bounded Boundary Probes (`probes`, strictly within 1..729):
-         Identify any trit within +-0.5 of a threshold (|delta| in [1.0, 2.0], or h_peak in [3.0, 4.0] or [5.5, 6.5]).
-         Rank borderline trits by smallest margin to their threshold (breaking ties by trit order t1..t6),
-         take at most the top 2, and expand their adjacent {1, 2, 3} combinations (1, 2, or 4 total IDs max).
+      [4] Bounded Boundary Probes (`probes`, strictly within 1..729):
+            Identify any trit within +-0.5 of a threshold (|delta| in [1.0, 2.0], or h_peak in [3.0, 4.0] or [5.5, 6.5]).
+            Rank borderline trits by smallest margin to their threshold (breaking ties by trit order t1..t6),
+            take at most the top 2, and expand their adjacent {1, 2, 3} combinations (1, 2, or 4 total IDs max).
 
 example:
   topic: "Buzzing Saturday morning café table—great espresso, easy laughs, deep conversation, and riffing on an exciting build with friends"
