@@ -1,13 +1,13 @@
 """
-soma3x3.py — Reference SDK & runtime engine for Soma 3x3 (v0.3).
+soma3x3.py — Reference SDK & runtime engine for Soma 3x3 (v0.4).
 
 Exports:
-  - soma3x3_dots(x):       1..729 <-> 3-char Braille glyph codec (numpy & bool safe)
-  - soma729_rollup(grid):  6 trits, 3 realm digits, soma_id, glyph, and <=4 probes
-  - soma27_raw(grid):      Unnormalized 27D projection (resting norm^2 = 1/3)
-  - soma27_unit(grid):     Realm-balanced (or flat) 27D unit vector for vector DBs
-  - soma_similarity(...):  Realm, Heart-gated, energy-gated, or flat similarity
-  - expected_channel_from_logprobs(...): BPE whitespace-safe logprob expectation
+- soma3x3_dots(x):       1..729 <-> 3-char Braille glyph codec (numpy & bool safe)
+- soma729_rollup(grid):  6 trits, 3 realm digits, soma_id, glyph, and <=4 probes
+- soma27_raw(grid):      Unnormalized 27D projection (resting norm^2 = 1/3)
+- soma27_unit(grid):     Realm-balanced (or flat) 27D unit vector for vector DBs
+- soma_similarity(...):  Realm, Heart-gated, energy-gated, or flat similarity
+- expected_channel_from_logprobs(...): BPE whitespace-safe logprob expectation
 """
 
 from __future__ import annotations
@@ -146,9 +146,9 @@ def soma27_unit(
 ) -> tuple[tuple[float, ...], tuple[float, float, float]]:
     """
     Return (unit_27d_vector, realm_l2_norms) for vector DB indexing.
-      - mode="realm" (v0.3 default): Packs [r1_hat, r2_hat, r3_hat] / sqrt(3) so standard
-        27D cosine / dot product in pgvector or FAISS equals 3x9D Realm similarity.
-      - mode="flat": Global v / ||v||_2 normalization.
+    - mode="realm" (v0.4 default): Packs [r1_hat, r2_hat, r3_hat] / sqrt(3) so standard
+      27D cosine / dot product in pgvector or FAISS equals 3x9D Realm similarity.
+    - mode="flat": Global v / ||v||_2 normalization.
     """
     raw = soma27_raw(grid)
     r1, r2, r3 = raw[0:9], raw[9:18], raw[18:27]
@@ -178,11 +178,13 @@ def soma_similarity(
 ) -> float:
     """
     Compute similarity between two 3x3x3 Soma grids:
-      - mode="realm": Equal 1/3 chord across 9D Heart, Sensorium, and Horizon vectors.
-      - mode="flat":  Global 27D cosine similarity.
-      - heart_gated:  In "realm" mode, scales Sensorium & Horizon by g1 = (c1 + |c1|) / 2
-                      so opposite emotional states cannot match on high pace/focus alone.
-      - energy_gated: Multiplies cosine(s) by 2*||a||*||b|| / (||a||^2 + ||b||^2).
+    - mode="realm": Equal 1/3 chord across 9D Heart, Sensorium, and Horizon vectors.
+    - mode="flat":  Global 27D cosine similarity.
+    - heart_gated:  In "realm" mode, scales Sensorium & Horizon by the zero-free,
+                    norm-weighted cubic gate g1 = (1 + ||a1||*||b1|| * ((1 + c1)/2)^3) /
+                    (1 + ||a1||*||b1||) so vivid opposite emotional states cannot match
+                    on high pace/focus alone without letting hushed 1..2 jitter veto flow.
+    - energy_gated: Multiplies cosine(s) by 2*||a||*||b|| / (||a||^2 + ||b||^2).
     """
     va = soma27_raw(grid_a)
     vb = soma27_raw(grid_b)
@@ -195,8 +197,9 @@ def soma_similarity(
         c_sens = _cosine_and_gate(va[9:18], vb[9:18], energy_gated=energy_gated)
         c_horiz = _cosine_and_gate(va[18:27], vb[18:27], energy_gated=energy_gated)
         if heart_gated:
-            c1 = _cosine_and_gate(va[0:9], vb[0:9], energy_gated=False)
-            g1 = 0.5 * (c1 + abs(c1))
+            na, nb = _norm(va[0:9]), _norm(vb[0:9])
+            c1 = _dot(va[0:9], vb[0:9]) / (na * nb)
+            g1 = (1.0 + na * nb * ((1.0 + c1) * 0.5) ** 3) / (1.0 + na * nb)
             return (c_heart + g1 * (c_sens + c_horiz)) / 3.0
         return (c_heart + c_sens + c_horiz) / 3.0
 
@@ -385,12 +388,22 @@ def _run_tests() -> None:
     assert (r_esp.trits, r_esp.realms, r_esp.soma_id) == ((3, 3, 2, 2, 3, 3), (9, 5, 9), 693)
     assert r_esp.probes == (693, 720, 690, 717) and r_esp.glyph == "⠿⠶⠿"
 
+    # Guard 1: Hushed 1..2 Heart jitter must not veto identical Sensorium/Horizon
+    hush_a = [[[2, 1, 1], [1, 1, 1], [1, 1, 1]], *moments["1A_grief_watch"][1:]]
+    hush_b = [[[1, 2, 1], [1, 1, 1], [1, 1, 1]], *moments["1A_grief_watch"][1:]]
+    assert soma_similarity(hush_a, hush_b, mode="realm", heart_gated=True) > 0.30
+
+    # Guard 2: Equal 3-way conflict (9,9,9) collides with rest (1,1,1) in pure cosine; energy_gated separates them
+    all_nines = [[[9, 9, 9]] * 3 for _ in range(3)]
+    assert math.isclose(realm_cosines(rest_grid, all_nines)[0], 1.0, abs_tol=1e-12)
+    assert soma_similarity(rest_grid, all_nines, mode="realm", energy_gated=True) < 0.10
+
     pairs = [
-        ("1. Grief vs Joy Craft",    "1A_grief_watch",  "1B_joy_watch",    0.858, 0.547, -0.120),
-        ("2. Espresso vs ER Trauma", "2A_sat_espresso", "2B_er_code_blue", 0.376, 0.342, -0.177),
-        ("3. Lonely Crowd vs Cabin", "3A_lonely_crowd", "3B_cozy_cabin",   0.015, 0.002, -0.044),
-        ("4. Roast vs Espresso",     "4A_roast_battle", "2A_sat_espresso", 0.645, 0.609,  0.028),
-        ("5. Espresso vs 1AM Jam",   "2A_sat_espresso", "5B_studio_jam",   0.965, 0.967,  0.956),
+        ("1. Grief vs Joy Craft",    "1A_grief_watch",  "1B_joy_watch",    0.858, 0.547, -0.060),
+        ("2. Espresso vs ER Trauma", "2A_sat_espresso", "2B_er_code_blue", 0.376, 0.342, -0.163),
+        ("3. Lonely Crowd vs Cabin", "3A_lonely_crowd", "3B_cozy_cabin",   0.015, 0.002, -0.040),
+        ("4. Roast vs Espresso",     "4A_roast_battle", "2A_sat_espresso", 0.645, 0.609,  0.101),
+        ("5. Espresso vs 1AM Jam",   "2A_sat_espresso", "5B_studio_jam",   0.965, 0.967,  0.951),
     ]
 
     print(f"{'Pair':<26} | {'Flat 27D':>8} | {'3x9D':>7} | {'H-Gated':>8} | {'IDs & Glyphs'}")
@@ -412,7 +425,7 @@ def _run_tests() -> None:
             f"{label:<26} | {c_flat:>+8.3f} | {c_realm:>+7.3f} | {c_gated:>+8.3f} | "
             f"{ra.soma_id:>3} ({ra.glyph}) vs {rb.soma_id:>3} ({rb.glyph})"
         )
-    print("\nAll soma3x3 v0.3 assertions passed.")
+    print("\nAll soma3x3 v0.4 assertions passed.")
 
 
 if __name__ == "__main__":
