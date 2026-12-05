@@ -1,5 +1,5 @@
 """
-soma3x3.py — Reference SDK & runtime engine for Soma 3x3 (v1.1, zero-free 1..9).
+soma3x3.py — Reference SDK & runtime engine for Soma 3x3 (v0.3).
 
 Exports:
   - soma3x3_dots(x):       1..729 <-> 3-char Braille glyph codec (numpy & bool safe)
