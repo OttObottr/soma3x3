@@ -146,7 +146,7 @@ def soma27_unit(
 ) -> tuple[tuple[float, ...], tuple[float, float, float]]:
     """
     Return (unit_27d_vector, realm_l2_norms) for vector DB indexing.
-      - mode="realm" (v1.1 default): Packs [r1_hat, r2_hat, r3_hat] / sqrt(3) so standard
+      - mode="realm" (v0.3 default): Packs [r1_hat, r2_hat, r3_hat] / sqrt(3) so standard
         27D cosine / dot product in pgvector or FAISS equals 3x9D Realm similarity.
       - mode="flat": Global v / ||v||_2 normalization.
     """
@@ -412,7 +412,7 @@ def _run_tests() -> None:
             f"{label:<26} | {c_flat:>+8.3f} | {c_realm:>+7.3f} | {c_gated:>+8.3f} | "
             f"{ra.soma_id:>3} ({ra.glyph}) vs {rb.soma_id:>3} ({rb.glyph})"
         )
-    print("\nAll soma3x3 v1.1 assertions passed.")
+    print("\nAll soma3x3 v0.3 assertions passed.")
 
 
 if __name__ == "__main__":
