@@ -1,6 +1,6 @@
 id: soma3x3
 name: "Soma 3x3"
-version: "0.3"
+version: "0.4"
 goal: "Encode the felt, non-topical context of any moment as 9 Qualia Triads (3x3x3 = 27 values in 1..9), projecting to a Realm-balanced 27D unit vector (6 opponent hexagonal cones + 3 energy-matched additive triads) and a zero-free 1..729 ternary Soma ID."
 
 scale:
@@ -113,38 +113,40 @@ math:
             z = (9*c - 7) / 18
 
     Exact rational triad dot products (with D = a1*a2 + b1*b2 + c1*c2, Sk = ak + bk + ck):
-      * Opponent: 108 * dot(t1, t2) = 108*D - 32*S1*S2 - 8*(S1 + S2) + 16
-      * Additive: 108 * dot(t1, t2) = 27*D - 21*(S1 + S2) + 49
+      - Opponent: 108 * dot(t1, t2) = 108*D - 32*S1*S2 - 8*(S1 + S2) + 16
+      - Additive: 108 * dot(t1, t2) = 27*D - 21*(S1 + S2) + 49
 
     Resting & energy invariance:
-      * Every resting triad (1, 1, 1) carries exact squared norm 1/27, giving each 9D Realm slice
+      - Every resting triad (1, 1, 1) carries exact squared norm 1/27, giving each 9D Realm slice
         r_m in R^9 (m in {1, 2, 3}) resting squared norm 1/9 (norm 1/3) and global v in R^27 resting
         squared norm 1/3 (sharp angular separation even on hushed 2..3 moments).
-      * Mean squared norm over [1, 9]^3 matches across triad modes (17.37 additive vs. 17.52 opponent) and
+      - Mean squared norm over [1, 9]^3 matches across triad modes (17.37 additive vs. 17.52 opponent) and
         caps cleanly below the opponent peak (50.70 at (9,9,9) vs. 53.37 at (9,9,1)).
 
     Normalization & similarity modes:
-      * Realm-balanced unit vector (default): Normalize each 9D Realm r_hat_m = r_m / ||r_m||_2 and pack
+      - Realm-balanced unit vector (default): Normalize each 9D Realm r_hat_m = r_m / ||r_m||_2 and pack
         v_realm_hat = [r_hat_1, r_hat_2, r_hat_3] / sqrt(3) in R^27. Standard 27D dot product yields the
         equal-weighted Realm chord S_realm(a, b) = (c1 + c2 + c3) / 3 where c_m = a_hat_m · b_hat_m.
-      * Heart-gated vibe match (re-ranking): S_vibe(a, b) = (c1 + g1 * (c2 + c3)) / 3 with positive-hemisphere
-        gate g1 = (c1 + |c1|) / 2, preventing high-pace crises or hostile banter from matching warm flow.
-      * Flat 27D vector (optional): v_flat_hat = v / ||v||_2 weights Realms by raw activation energy.
-      * Radial energy gate: Store ||r_m||_2 (or ||v||_2) alongside the unit vector to optionally scale cosine
-        terms by 2*||a||_2*||b||_2 / (||a||_2^2 + ||b||_2^2) when separating hushed vs. vivid intensity matters.
+      - Heart-gated vibe match (re-ranking): S_vibe(a, b) = (c1 + g1 * (c2 + c3)) / 3 with zero-free,
+        norm-weighted cubic gate g1 = (1 + ||a1||_2*||b1||_2 * ((1 + c1)/2)^3) / (1 + ||a1||_2*||b1||_2),
+        preventing vivid emotional opposites from matching without letting hushed 1..2 jitter veto flow.
+      - Flat 27D vector (optional): v_flat_hat = v / ||v||_2 weights Realms by raw activation energy.
+      - Radial energy gate: Store ||r_m||_2 (or ||v||_2) alongside the unit vector to optionally scale cosine
+        terms by 2*||a||_2*||b||_2 / (||a||_2^2 + ||b||_2^2) when separating hushed vs. vivid intensity
+        or collinear achromatic rays like (1,1,1) vs. (9,9,9) matters.
 
     Single-triad benchmarks (intra-realm 9D cosine / global flat 27D cosine, remaining triads at (1,1,1)):
       Opponent:
-        * Hushed spark (2,1,1) vs peak (9,1,1)          -> 9D: +0.953 | 27D: +0.881 (+0.268 27D energy-gated)
-        * Hushed opposites (3,1,1) vs (1,3,1)           -> 9D: -0.301 | 27D: -0.213
-        * Two-note chord (9,9,1) vs parent note (9,1,1) -> 9D: +0.548 | 27D: +0.550
-        * Sibling pure notes (9,1,1) vs (1,9,1)         -> 9D: -0.399 | 27D: -0.392
-        * Two-note chord (9,9,1) vs opposite (1,1,9)    -> 9D: -0.747 | 27D: -0.739
+        - Hushed spark (2,1,1) vs peak (9,1,1)          -> 9D: +0.953 | 27D: +0.881 (+0.268 27D energy-gated)
+        - Hushed opposites (3,1,1) vs (1,3,1)           -> 9D: -0.301 | 27D: -0.213
+        - Two-note chord (9,9,1) vs parent note (9,1,1) -> 9D: +0.548 | 27D: +0.550
+        - Sibling pure notes (9,1,1) vs (1,9,1)         -> 9D: -0.399 | 27D: -0.392
+        - Two-note chord (9,9,1) vs opposite (1,1,9)    -> 9D: -0.747 | 27D: -0.739
       Additive:
-        * Hushed spark (2,1,1) vs peak (9,1,1)          -> 9D: +0.922 | 27D: +0.819 (+0.316 27D energy-gated)
-        * Orthogonal channels (9,1,1) vs (1,9,1)        -> 9D: +0.059 | 27D: +0.071
-        * Two-channel blend (9,9,1) vs third (1,1,9)    -> 9D: +0.060 | 27D: +0.069
-        * Full richness (9,9,9) vs single (9,1,1)       -> 9D: +0.609 | 27D: +0.611
+        - Hushed spark (2,1,1) vs peak (9,1,1)          -> 9D: +0.922 | 27D: +0.819 (+0.316 27D energy-gated)
+        - Orthogonal channels (9,1,1) vs (1,9,1)        -> 9D: +0.059 | 27D: +0.071
+        - Two-channel blend (9,9,1) vs third (1,1,9)    -> 9D: +0.060 | 27D: +0.069
+        - Full richness (9,9,9) vs single (9,1,1)       -> 9D: +0.609 | 27D: +0.611
 
   soma729_rollup: |
     Define pooling pool(S) = (2/3)*max(S) + (1/3)*mean(S) in [1.0, 9.0], and ternary quantizer
