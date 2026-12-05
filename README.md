@@ -4,6 +4,8 @@
 
 Standard embeddings index **nouns and surface subject matter**—grouping a buzzing Saturday morning espresso table with coffee-roasting articles instead of a late-night studio jam where every riff clicks. `soma3x3` captures how a moment *feels from the inside* across a `3 × 3 × 3` triad grid, projecting to a 27D unit vector and a compact `1..729` ternary ID.
 
+Every `soma_id` (`1..729`) also packs losslessly into a 3-character Braille vibe glyph—e.g., `693` → `⠿⠶⠿`.
+
 ---
 
 ## Scale (`1..9`)
