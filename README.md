@@ -2,15 +2,15 @@
 
 **A ternary encoding for the felt, non-topical context around any topic.**
 
-Standard embeddings index **nouns and surface subject matter**—grouping a buzzing Saturday morning espresso table with coffee-roasting articles instead of a late-night studio jam where every riff clicks. `soma3x3` captures how a moment *feels from the inside* across a `3 × 3 × 3` triad grid, projecting to a 27D unit vector and a compact `1..729` ternary ID.
+Standard embeddings index **nouns and surface subject matter**—grouping a buzzing Saturday morning espresso table with coffee-roasting articles instead of a late-night studio jam where every riff clicks. `soma3x3` captures how a moment *feels from the inside* across a `3 × 3 × 3` triad grid, projecting to a Realm-balanced 27D unit vector (`soma27`) and a compact `1..729` ternary ID (`soma_id`).
 
-Every `soma_id` (`1..729`) also packs losslessly into a 3-character Braille vibe glyph—e.g., `693` → `⠿⠶⠿`.
+Every `soma_id` (`1..729`) also packs losslessly into a zero-free 3-character Braille vibe glyph—from resting floor `1` (`⠤⠤⠤`) through balanced center `365` (`⠶⠶⠶`) to `693` (`⠿⠶⠿`).
 
 ---
 
 ## Scale (`1..9`)
 
-Every channel starts at `1` (the natural resting hum) and rises across three ternary bands only when active inside the moment:
+Nothing alive has a zero state. Every channel starts at `1` (the natural resting hum) and rises across three ternary bands only when active inside the moment:
 
 - **`1..3` — Hushed:** resting hum (`1`) to subtle trace or spark (`2..3`)
 - **`4..6` — Present:** clear, steady current moving through the moment
@@ -22,7 +22,7 @@ Before scoring, inhabit the primary actor inside the moment (`role`, $\le 8$ wor
 
 ## The 3×3×3 Grid
 
-Six triads encode **opponent** tensions (pure notes and two-note chords around a hexagon); three encode **additive** richness (orthogonal axes that stack without cancelling).
+Six triads encode **opponent** tensions (3 pure notes and 3 two-note chords around a $\pi = 3$ hexagon); three encode **additive** richness (orthogonal axes that stack without cancelling).
 
 | Realm | Triad | Mode | Channels | Example Chord / Blend |
 | :--- | :--- | :--- | :--- | :--- |
@@ -42,19 +42,23 @@ Six triads encode **opponent** tensions (pure notes and two-note chords around a
 
 ### 1. 27D Vector (`soma27`)
 
-Shift each triad $(a, b, c) \in [1, 9]^3$ to baseline-zero activations $u = a - 1,\; v = b - 1,\; w = c - 1 \in [0, 8]$:
+Project each triad $(a, b, c) \in [1, 9]^3$ directly without zero-shifting:
 
 - **Opponent triads** (`Spirit`, `Pull`, `Edge`, `Tempo`, `Agency`, `Field`) map onto a shifted hexagonal cone:
-  $$x = \frac{2u - v - w}{\sqrt{6}}, \qquad y = \frac{v - w}{\sqrt{2}}, \qquad z = \frac{u + v + w + 1}{3\sqrt{3}}$$
+  $$x = \frac{2a - b - c}{\sqrt{6}}, \qquad y = \frac{b - c}{\sqrt{2}}, \qquad z = \frac{a + b + c - 2}{3\sqrt{3}}$$
 
-- **Additive triads** (`Medium`, `Mind`, `Weight`) map onto matched orthogonal axes so multi-channel richness stacks instead of cancelling:
-  $$(x, y, z) = \left(\frac{9u + 2}{18},\; \frac{9v + 2}{18},\; \frac{9w + 2}{18}\right)$$
+- **Additive triads** (`Medium`, `Mind`, `Weight`) map onto energy-matched orthogonal axes so multi-channel richness stacks instead of cancelling:
+  $$(x, y, z) = \left(\frac{9a - 7}{18},\; \frac{9b - 7}{18},\; \frac{9c - 7}{18}\right)$$
 
-Every resting triad `(1, 1, 1)` carries identical squared norm $\frac{1}{27}$—giving a total resting squared norm of $\frac{1}{3}$ across all 9 triads (no division-by-zero, clean angular separation even for hushed `2..3` moments) when concatenated into $\mathbf{v} \in \mathbb{R}^{27}$ and L2-normalized to $\hat{\mathbf{v}} = \mathbf{v} / \Vert{}\mathbf{v}\Vert{}_2$. When separating hushed sparks from vivid peaks matters, weight $\hat{\mathbf{a}}\cdot\hat{\mathbf{b}}$ by the radial gate $\frac{2\,\Vert{}\mathbf{a}\Vert{}_2\Vert{}\mathbf{b}\Vert{}_2}{\Vert{}\mathbf{a}\Vert{}_2^2 + \Vert{}\mathbf{b}\Vert{}_2^2}$.
+Every resting triad `(1, 1, 1)` carries identical squared norm $\frac{1}{27}$—giving each 9D Realm vector $\mathbf{r}_m \in \mathbb{R}^9$ ($m \in \{1, 2, 3\}$) an exact resting squared norm of $\frac{1}{9}$ (norm $\frac{1}{3}$) and the full 27D vector $\mathbf{v} = [\mathbf{r}_1, \mathbf{r}_2, \mathbf{r}_3]$ a resting squared norm of $\frac{1}{3}$.
+
+- **Realm-Balanced Unit Vector (Default):** L2-normalize each 9D Realm slice $\hat{\mathbf{r}}_m = \mathbf{r}_m / \Vert\mathbf{r}_m\Vert_2$ and concatenate $\hat{\mathbf{v}} = \frac{1}{\sqrt{3}}[\hat{\mathbf{r}}_1, \hat{\mathbf{r}}_2, \hat{\mathbf{r}}_3] \in \mathbb{R}^{27}$. Standard 27D cosine similarity $\hat{\mathbf{a}}\cdot\hat{\mathbf{b}} = \frac{1}{3}(c_1 + c_2 + c_3)$ weights `Heart`, `Sensorium`, and `Horizon` equally ($c_m = \hat{\mathbf{a}}_m\cdot\hat{\mathbf{b}}_m$), preventing intense focus or social buzz from drowning out quiet emotion.
+- **Heart-Alignment Gate (Affect-Safe Retrieval):** When opposite emotional states should never match on shared pace or focus alone, re-rank with $S_{\text{vibe}}(\mathbf{a}, \mathbf{b}) = \frac{1}{3}\big(c_1 + g_1(c_2 + c_3)\big)$ where $g_1 = \frac{c_1 + \vert c_1 \vert}{2}$.
+- **Radial Energy Gate:** Store $\Vert\mathbf{r}_m\Vert_2$ (or global $\Vert\mathbf{v}\Vert_2$) alongside $\hat{\mathbf{v}}$ and weight each cosine by $\frac{2\,\Vert\mathbf{a}_m\Vert_2\Vert\mathbf{b}_m\Vert_2}{\Vert\mathbf{a}_m\Vert_2^2 + \Vert\mathbf{b}_m\Vert_2^2}$ when separating hushed sparks (`2..3`) from vivid peaks (`7..9`) matters.
 
 ### 2. `1..729` Ternary ID (`soma_id`)
 
-With $\text{pool}(S) = \frac{2}{3}\max(S) + \frac{1}{3}\,\text{mean}(S)$ and $\text{tri}(\Delta) = 1 \text{ if } \Delta < -1.5,\; 3 \text{ if } \Delta > 1.5,\; \text{else } 2$:
+With $\text{pool}(S) = \frac{2}{3}\max(S) + \frac{1}{3}\,\text{mean}(S)$ and $\text{tri}(\Delta) = 1 \text{ if } \Delta \lt -1.5,\; 3 \text{ if } \Delta \gt 1.5,\; \text{else } 2$:
 
 - **Heart (`t1, t2`):**
   - `t1 = tri(pool(Joy, Warmth, Awe) - pool(Sadness, Fear, Disgust, Exposure, Anger))` *(note: `Longing` is liminal—it drives `t2` without biasing `t1`)*
@@ -70,7 +74,7 @@ Fold each realm's trit pair into `1..9` via $R_m = 3(t_{2m-1} - 1) + t_{2m}$, th
 
 $$\text{soma\_id} = 81(R_1 - 1) + 9(R_2 - 1) + R_3$$
 
-**Boundary Probes:** When querying by bucket, flag any trit within $\pm 0.5$ of a threshold ($\vert{}\Delta\vert{} \in [1.0, 2.0]$, or $h \in [3.0, 4.0] \cup [5.5, 6.5]$). Expand up to the **2 tightest** borderline trits (at most 4 bucket IDs total, strictly in `1..729`) so edge moments never miss across a boundary without combinatorially exploding.
+**Boundary Probes:** When querying by bucket, flag any trit within $\pm 0.5$ of a threshold ($\vert\Delta\vert \in [1.0, 2.0]$, or $h \in [3.0, 4.0] \cup [5.5, 6.5]$). Expand up to the **2 tightest** borderline trits (at most 4 bucket IDs total, strictly in `1..729`) so edge moments never miss across a boundary without combinatorially exploding.
 
 ---
 
@@ -79,7 +83,7 @@ $$\text{soma\_id} = 81(R_1 - 1) + 9(R_2 - 1) + R_3$$
 > **Role:** Friend jamming on wild ideas over Saturday espresso  
 > **Feel:** Rich espresso warmth and sunlit patio hum, leaning in over notebooks, trading rapid-fire riffs and easy laughs as half-formed sparks click into something real.
 
-```yaml
+~~~yaml
 heart:     [[8, 1, 1], [8, 3, 1], [6, 1, 1]]
 sensorium: [[5, 7, 2], [6, 7, 8], [7, 7, 6]]
 horizon:   [[7, 8, 2], [2, 8, 4], [4, 8, 4]]
@@ -87,4 +91,4 @@ horizon:   [[7, 8, 2], [2, 8, 4], [4, 8, 4]]
 # trits:  [3, 3, 2, 2, 3, 3] -> realms: [9, 5, 9] -> soma_id: 693
 # probes: [693, 720, 690, 717] (d_tempo = +1.33, d_agency = +1.82 -> also checks R2=8, R3=6)
 # dots:   ⠿⠶⠿ (soma_id: 693)
-```
+~~~
