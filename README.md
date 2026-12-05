@@ -46,7 +46,7 @@ Shift each triad $(a, b, c) \in [1, 9]^3$ to baseline-zero activations $u = a - 
   $$x = \frac{2u - v - w}{\sqrt{6}}, \qquad y = \frac{v - w}{\sqrt{2}}, \qquad z = \frac{u + v + w + 1}{3\sqrt{3}}$$
 
 * **Additive triads** (`Medium`, `Mind`, `Weight`) map onto matched orthogonal axes so multi-channel richness stacks instead of cancelling:
-  $$(x, y, z) = \left(\frac{6u + 1}{9},\; \frac{6v + 1}{9},\; \frac{6w + 1}{9}\right)$$
+  $$(x, y, z) = \left(\frac{9u + 2}{18},\; \frac{9v + 2}{18},\; \frac{9w + 2}{18}\right)$$
 
 Every resting triad `(1, 1, 1)` carries identical squared norm $\frac{1}{27}$—giving a total resting squared norm of $\frac{1}{3}$ across all 9 triads (no division-by-zero, clean angular separation even for hushed `2..3` moments) when concatenated into $\mathbb{R}^{27}$ and L2-normalized.
 
