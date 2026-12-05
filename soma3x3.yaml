@@ -1,6 +1,6 @@
 id: soma3x3
 name: "Soma 3x3"
-version: "1.1"
+version: "0.3"
 goal: "Encode the felt, non-topical context of any moment as 9 Qualia Triads (3x3x3 = 27 values in 1..9), projecting to a Realm-balanced 27D unit vector (6 opponent hexagonal cones + 3 energy-matched additive triads) and a zero-free 1..729 ternary Soma ID."
 
 scale:
